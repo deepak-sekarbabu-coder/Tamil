@@ -519,6 +519,13 @@
   line-height: 1;
 }
 
+.audio-hint {
+  min-height: 14px;
+  margin-top: 11px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
 .letter-detail {
   display: flex;
   flex-direction: column;
@@ -833,6 +840,11 @@
 .site-footer p:last-child {
   color: var(--green);
   font-family: var(--tamil);
+}
+
+.audio-credits {
+  color: var(--green);
+  font-size: 9px;
 }
 
 button {

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { audioSources } from './audioSources.js'
 import { categories, createQuizQuestion } from './learningData.js'
 import './App.css'
 
@@ -24,6 +25,8 @@ function App() {
   const [activeLetterId, setActiveLetterId] = useState('a')
   const [view, setView] = useState('learn')
   const [completedLessons, setCompletedLessons] = useState(readCompletedLessons)
+  const [audioError, setAudioError] = useState('')
+  const audioRef = useRef(null)
   const [bestScore, setBestScore] = useState(() =>
     Number(localStorage.getItem('tamil-best-score-uyir') ?? 0),
   )
@@ -33,6 +36,21 @@ function App() {
   const activeLetter = category.letters.find((letter) => letter.id === activeLetterId)
   const question = quiz?.questions[quiz.questionIndex]
   const learnedCount = completedLessons.length
+
+  function playLetter(letter) {
+    setActiveLetterId(letter.id)
+    setAudioError('')
+
+    const audio = audioRef.current
+    audio.pause()
+    audio.src = audioSources[letter.id]
+    audio.currentTime = 0
+    audio.play().catch((error) => {
+      if (error.name !== 'AbortError') {
+        setAudioError('Could not play this letter audio. · இந்த எழுத்தின் ஒலியை இயக்க முடியவில்லை.')
+      }
+    })
+  }
 
   function selectCategory(id) {
     const nextCategory = categories.find((item) => item.id === id)
@@ -83,6 +101,11 @@ function App() {
 
   return (
     <div className="app-shell">
+      <audio
+        ref={audioRef}
+        preload="none"
+        onError={() => setAudioError('Could not load this letter audio. · இந்த எழுத்தின் ஒலியை ஏற்ற முடியவில்லை.')}
+      />
       <header className="site-header">
         <a className="brand" href="#top" onClick={() => setView('learn')}>
           <span className="brand-mark" lang="ta">அ</span>
@@ -232,8 +255,8 @@ function App() {
                     <button
                       className={activeLetter.id === letter.id ? 'letter-tile selected' : 'letter-tile'}
                       key={letter.id}
-                      onClick={() => setActiveLetterId(letter.id)}
-                      aria-label={`${letter.glyph}, ${letter.roman}`}
+                      onClick={() => playLetter(letter)}
+                      aria-label={`${letter.glyph}, ${letter.roman}, play pronunciation`}
                       aria-pressed={activeLetter.id === letter.id}
                     >
                       <span className="tile-index">{String(index + 1).padStart(2, '0')}</span>
@@ -242,6 +265,9 @@ function App() {
                     </button>
                   ))}
                 </div>
+                <p className="audio-hint" aria-live="polite">
+                  {audioError || 'Click a letter to hear it; the clip is cached after playback. · எழுத்தின் ஒலியைக் கேட்கத் தேர்ந்தெடுக்கவும்; ஒலி கேட்ட பிறகு சேமிக்கப்படும்.'}
+                </p>
               </div>
 
               <aside className="letter-detail" aria-live="polite">
@@ -360,6 +386,9 @@ function App() {
           <span lang="ta">அகரம்</span>
           <p>Made for curious minds, wherever you are.</p>
           <p lang="ta">தமிழ் வாழ்க</p>
+          <a className="audio-credits" href="/audio/ATTRIBUTION.md" target="_blank" rel="noreferrer">
+            Audio credits
+          </a>
         </footer>
       </main>
     </div>

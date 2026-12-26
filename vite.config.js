@@ -7,7 +7,23 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['tamil-mark.svg'],
+      includeAssets: ['tamil-mark.svg', 'audio/ATTRIBUTION.md'],
+      workbox: {
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) =>
+              url.origin === 'https://upload.wikimedia.org' &&
+              url.pathname.startsWith('/wikipedia/commons/') &&
+              url.pathname.endsWith('.ogg'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'tamil-letter-audio',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 31, maxAgeSeconds: 31536000 },
+            },
+          },
+        ],
+      },
       manifest: {
         name: 'Tamil — Learn at your own pace',
         short_name: 'Tamil',

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { audioSources } from '../src/audioSources.js'
 import { categories, createQuizQuestion } from '../src/learningData.js'
 
 test('the Uyir lesson includes Aaytham (Akku) as a special, non-vowel letter', () => {
@@ -9,6 +10,16 @@ test('the Uyir lesson includes Aaytham (Akku) as a special, non-vowel letter', (
   assert.equal(aaytham.glyph, 'ஃ')
   assert.equal(aaytham.quizEligible, false)
   assert.match(aaytham.title, /Akku/)
+})
+
+test('every letter has a Wikimedia pronunciation source', () => {
+  for (const category of categories) {
+    for (const letter of category.letters) {
+      const source = new URL(audioSources[letter.id])
+      assert.equal(source.hostname, 'upload.wikimedia.org')
+      assert.equal(decodeURIComponent(source.pathname.split('/').at(-1)), `Ta-${letter.glyph}.ogg`)
+    }
+  }
 })
 
 test('quiz questions offer four distinct letters including the correct answer', () => {
