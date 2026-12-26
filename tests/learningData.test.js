@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { categories, createQuizQuestion } from '../src/learningData.js'
+
+test('the Uyir lesson includes Aaytham (Akku) as a special, non-vowel letter', () => {
+  assert.deepEqual(categories.map((category) => category.letters.length), [13, 18])
+  const aaytham = categories[0].letters.find((letter) => letter.id === 'aaytham')
+
+  assert.equal(aaytham.glyph, 'ஃ')
+  assert.equal(aaytham.quizEligible, false)
+  assert.match(aaytham.title, /Akku/)
+})
+
+test('quiz questions offer four distinct letters including the correct answer', () => {
+  for (const category of categories.filter((item) => item.letters.length >= 4)) {
+    const question = createQuizQuestion(category.letters, () => 0)
+    const optionIds = question.options.map((letter) => letter.id)
+
+    assert.equal(question.options.length, 4)
+    assert.equal(new Set(optionIds).size, 4)
+    assert.ok(optionIds.includes(question.answer.id))
+    assert.ok(!optionIds.includes('aaytham'))
+  }
+})
+
+test('quiz questions reject groups that cannot provide four choices', () => {
+  assert.throws(
+    () => createQuizQuestion(categories[0].letters.slice(0, 3)),
+    { name: 'RangeError' },
+  )
+  assert.throws(
+    () => createQuizQuestion([categories[0].letters.find((letter) => letter.id === 'aaytham')]),
+    { name: 'RangeError' },
+  )
+})

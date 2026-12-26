@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="116" fill="#263d39"/>
+  <circle cx="256" cy="256" r="178" fill="#e9f0d9"/>
+  <text x="256" y="330" fill="#263d39" font-family="Nirmala UI, Latha, sans-serif" font-size="230" font-weight="700" text-anchor="middle">அ</text>
+</svg>
