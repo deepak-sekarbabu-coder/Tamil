@@ -576,6 +576,117 @@
   text-align: center;
 }
 
+.write-panel {
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+.write-letter-name {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+}
+
+.write-letter-name strong {
+  color: var(--green);
+  font-family: var(--tamil);
+  font-size: 26px;
+  font-weight: 500;
+  vertical-align: middle;
+}
+
+.trace-board {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 1;
+  margin: 10px auto 0;
+  overflow: hidden;
+  border: 1px dashed #cfd8c6;
+  border-radius: 6px;
+  background: #fbfaf6;
+}
+
+.trace-guide {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #e1e7d9;
+  font-family: var(--tamil);
+  font-size: 172px;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.trace-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.clear-button {
+  display: block;
+  min-height: 30px;
+  margin: 9px auto 0;
+  padding: 0 13px;
+  border: 1px solid #d9dfcf;
+  border-radius: 5px;
+  background: #f8f9f4;
+  color: var(--green);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.clear-button:hover {
+  background: #eef2e7;
+}
+
+.write-steps {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: write-step;
+}
+
+.write-steps li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 2px 7px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.write-steps li::before {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  grid-row: span 2;
+  place-items: center;
+  border-radius: 50%;
+  background: #ebeede;
+  color: var(--green);
+  content: counter(write-step);
+  counter-increment: write-step;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.step-tamil {
+  grid-column: 2;
+  color: #777b6c;
+  font-family: var(--tamil);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
 .sound-tip {
   display: flex;
   gap: 9px;
@@ -877,6 +988,10 @@ a:focus-visible {
     grid-template-columns: minmax(0, 1fr) 210px;
   }
 
+  .write-panel {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+
   .letter-browser {
     padding: 15px;
   }
@@ -999,6 +1114,10 @@ a:focus-visible {
   }
 
   .learning-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .write-panel {
     grid-template-columns: 1fr;
   }
 

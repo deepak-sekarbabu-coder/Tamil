@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { audioSources } from '../src/audioSources.js'
 import { categories, createQuizQuestion } from '../src/learningData.js'
+import { writingSteps } from '../src/writingData.js'
 
 test('the Uyir lesson includes Aaytham (Akku) as a special, non-vowel letter', () => {
   assert.deepEqual(categories.map((category) => category.letters.length), [13, 18])
@@ -18,6 +19,18 @@ test('every letter has a Wikimedia pronunciation source', () => {
       const source = new URL(audioSources[letter.id])
       assert.equal(source.hostname, 'upload.wikimedia.org')
       assert.equal(decodeURIComponent(source.pathname.split('/').at(-1)), `Ta-${letter.glyph}.ogg`)
+    }
+  }
+})
+
+test('every letter has bilingual writing steps', () => {
+  for (const category of categories) {
+    for (const letter of category.letters) {
+      const steps = writingSteps[letter.id]
+      assert.ok(steps, `missing writing steps for ${letter.id}`)
+      assert.ok(steps.en.length >= 2)
+      assert.equal(steps.ta.length, steps.en.length)
+      assert.ok([...steps.en, ...steps.ta].every((step) => step.trim().length > 0))
     }
   }
 })

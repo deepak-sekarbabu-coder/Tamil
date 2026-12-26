@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { audioSources } from './audioSources.js'
 import { categories, createQuizQuestion } from './learningData.js'
+import { writingSteps } from './writingData.js'
 import './App.css'
 
 const completedStorageKey = 'tamil-completed-lessons'
@@ -18,6 +19,72 @@ function makeQuiz(letters) {
     selectedId: null,
     finished: false,
   }
+}
+
+function TraceCanvas({ glyph }) {
+  const canvasRef = useRef(null)
+  const drawing = useRef(false)
+
+  function point(event) {
+    const canvas = canvasRef.current
+    const rect = canvas.getBoundingClientRect()
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+      y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+    }
+  }
+
+  function start(event) {
+    const ctx = canvasRef.current.getContext('2d')
+    const { x, y } = point(event)
+    event.currentTarget.setPointerCapture(event.pointerId)
+    drawing.current = true
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = 9
+    ctx.strokeStyle = '#355b4b'
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(x, y)
+    ctx.stroke()
+  }
+
+  function move(event) {
+    if (!drawing.current) return
+    const ctx = canvasRef.current.getContext('2d')
+    const { x, y } = point(event)
+    ctx.lineTo(x, y)
+    ctx.stroke()
+  }
+
+  function stop() {
+    drawing.current = false
+  }
+
+  function clear() {
+    const canvas = canvasRef.current
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height)
+  }
+
+  return (
+    <div className="trace-wrap">
+      <div className="trace-board">
+        <span className="trace-guide" lang="ta" aria-hidden="true">{glyph}</span>
+        <canvas
+          ref={canvasRef}
+          className="trace-canvas"
+          width="280"
+          height="280"
+          aria-label={`Trace ${glyph}`}
+          onPointerDown={start}
+          onPointerMove={move}
+          onPointerUp={stop}
+          onPointerCancel={stop}
+        />
+      </div>
+      <button className="clear-button" onClick={clear}>Clear · அழி</button>
+    </div>
+  )
 }
 
 function App() {
@@ -122,6 +189,12 @@ function App() {
             Learn <span lang="ta">கற்க</span>
           </button>
           <button
+            className={view === 'write' ? 'nav-link active' : 'nav-link'}
+            onClick={() => setView('write')}
+          >
+            Write <span lang="ta">எழுது</span>
+          </button>
+          <button
             className={view === 'practice' ? 'nav-link active' : 'nav-link'}
             onClick={() => setView('practice')}
           >
@@ -197,17 +270,24 @@ function App() {
               <h2>
                 {view === 'learn'
                   ? 'Start with the sounds · ஒலிகளுடன் தொடங்குவோம்'
-                  : 'A little practice · சிறு பயிற்சி'}
+                  : view === 'write'
+                    ? 'Trace and write · எழுதிப் பழகுவோம்'
+                    : 'A little practice · சிறு பயிற்சி'}
               </h2>
               <p>
                 {view === 'learn'
                   ? 'Choose a group, then tap any letter to explore it. · ஒரு குழுவைத் தேர்ந்தெடுத்து எழுத்துகளைப் பாருங்கள்.'
-                  : 'Pick a letter group and see what you remember. · எழுத்துக் குழுவைத் தேர்ந்தெடுத்து பயிற்சி செய்யுங்கள்.'}
+                  : view === 'write'
+                    ? 'Pick a letter, trace it, and follow the steps. · எழுத்தைத் தேர்ந்தெடுத்து, தடவி எழுதி, படிகளைப் பின்பற்றுங்கள்.'
+                    : 'Pick a letter group and see what you remember. · எழுத்துக் குழுவைத் தேர்ந்தெடுத்து பயிற்சி செய்யுங்கள்.'}
               </p>
             </div>
             <div className="mode-switch" role="group" aria-label="Learning activity">
               <button className={view === 'learn' ? 'mode-button selected' : 'mode-button'} onClick={() => setView('learn')}>
                 Learn · கற்க
+              </button>
+              <button className={view === 'write' ? 'mode-button selected' : 'mode-button'} onClick={() => setView('write')}>
+                Write · எழுது
               </button>
               <button className={view === 'practice' ? 'mode-button selected' : 'mode-button'} onClick={() => setView('practice')}>
                 Quiz · வினாடி வினா <span aria-hidden="true">↗</span>
@@ -236,9 +316,9 @@ function App() {
             ))}
           </div>
 
-          {view === 'learn' ? (
+          {view !== 'practice' ? (
             <div
-              className="learning-panel"
+              className={view === 'write' ? 'learning-panel write-panel' : 'learning-panel'}
               id={`panel-${category.id}`}
               role="tabpanel"
               aria-labelledby={`tab-${category.id}`}
@@ -270,35 +350,59 @@ function App() {
                 </p>
               </div>
 
-              <aside className="letter-detail" aria-live="polite">
-                <div className="detail-topline">
-                  <span>LETTER SPOTLIGHT · எழுத்து</span>
-                  <span className="detail-index">
-                    {String(category.letters.findIndex((item) => item.id === activeLetter.id) + 1).padStart(2, '0')}
-                    <span> / {String(category.letters.length).padStart(2, '0')}</span>
-                  </span>
-                </div>
-                <div className="detail-glyph" lang="ta">{activeLetter.glyph}</div>
-                <p className="detail-pronunciation">{activeLetter.roman}</p>
-                <h4>{activeLetter.title}</h4>
-                <p className="detail-tamil" lang="ta">{activeLetter.tamilTitle}</p>
-                <div className="sound-tip">
-                  <span className="tip-icon" aria-hidden="true">↗</span>
-                  <div>
-                    <strong>Try this sound · ஒலித்துப் பாருங்கள்</strong>
-                    <p>{activeLetter.tip}</p>
+              {view === 'write' ? (
+                <aside className="letter-detail write-detail" aria-live="polite">
+                  <div className="detail-topline">
+                    <span>WRITE IT · எழுதிப் பழகு</span>
+                    <span className="detail-index">
+                      {String(category.letters.findIndex((item) => item.id === activeLetter.id) + 1).padStart(2, '0')}
+                      <span> / {String(category.letters.length).padStart(2, '0')}</span>
+                    </span>
                   </div>
-                </div>
-                <button
-                  className={completedLessons.includes(category.id) ? 'complete-button completed' : 'complete-button'}
-                  onClick={markLessonComplete}
-                  disabled={completedLessons.includes(category.id)}
-                >
-                  {completedLessons.includes(category.id)
-                    ? 'Lesson completed · பாடம் நிறைவு ✓'
-                    : 'Mark lesson complete · பாடத்தை நிறைவு செய்க'}
-                </button>
-              </aside>
+                  <p className="write-letter-name">
+                    <strong lang="ta">{activeLetter.glyph}</strong> {activeLetter.title} · {activeLetter.roman}
+                  </p>
+                  <TraceCanvas key={activeLetter.id} glyph={activeLetter.glyph} />
+                  <ol className="write-steps">
+                    {writingSteps[activeLetter.id].en.map((step, index) => (
+                      <li key={step}>
+                        <span>{step}</span>
+                        <span className="step-tamil" lang="ta">{writingSteps[activeLetter.id].ta[index]}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </aside>
+              ) : (
+                <aside className="letter-detail" aria-live="polite">
+                  <div className="detail-topline">
+                    <span>LETTER SPOTLIGHT · எழுத்து</span>
+                    <span className="detail-index">
+                      {String(category.letters.findIndex((item) => item.id === activeLetter.id) + 1).padStart(2, '0')}
+                      <span> / {String(category.letters.length).padStart(2, '0')}</span>
+                    </span>
+                  </div>
+                  <div className="detail-glyph" lang="ta">{activeLetter.glyph}</div>
+                  <p className="detail-pronunciation">{activeLetter.roman}</p>
+                  <h4>{activeLetter.title}</h4>
+                  <p className="detail-tamil" lang="ta">{activeLetter.tamilTitle}</p>
+                  <div className="sound-tip">
+                    <span className="tip-icon" aria-hidden="true">↗</span>
+                    <div>
+                      <strong>Try this sound · ஒலித்துப் பாருங்கள்</strong>
+                      <p>{activeLetter.tip}</p>
+                    </div>
+                  </div>
+                  <button
+                    className={completedLessons.includes(category.id) ? 'complete-button completed' : 'complete-button'}
+                    onClick={markLessonComplete}
+                    disabled={completedLessons.includes(category.id)}
+                  >
+                    {completedLessons.includes(category.id)
+                      ? 'Lesson completed · பாடம் நிறைவு ✓'
+                      : 'Mark lesson complete · பாடத்தை நிறைவு செய்க'}
+                  </button>
+                </aside>
+              )}
             </div>
           ) : (
             <div className="quiz-panel">
