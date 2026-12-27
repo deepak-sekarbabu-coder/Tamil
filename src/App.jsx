@@ -8,6 +8,7 @@ import './App.css'
 const completedStorageKey = 'tamil-completed-lessons'
 const penColorStorageKey = 'tamil-trace-pen-color'
 const defaultPenColor = '#355b4b'
+const writingQuizPassScore = 60
 const practiceModes = [
   { id: 'sound', title: 'Hear a sound', tamilTitle: 'ஒலியைக் கேள்' },
   { id: 'sequence', title: 'Fill the blank', tamilTitle: 'விடுபட்ட எழுத்து' },
@@ -29,6 +30,7 @@ function makeQuiz(letters, mode = 'sound') {
     selectedId: null,
     finished: false,
     mode,
+    answerScore: null,
   }
 }
 
@@ -151,6 +153,115 @@ function TraceCanvas({ glyph }) {
   )
 }
 
+function ConfettiBurst() {
+  return (
+    <span className="confetti-burst" aria-hidden="true">
+      {Array.from({ length: 8 }, (_, index) => (
+        <span className="confetti-piece" key={index} />
+      ))}
+    </span>
+  )
+}
+
+function QuizWritingAnswer({ glyph, onSubmit }) {
+  const canvasRef = useRef(null)
+  const drawing = useRef(false)
+  const [score, setScore] = useState(null)
+  const [submitted, setSubmitted] = useState(false)
+
+  function point(event) {
+    const canvas = canvasRef.current
+    const rect = canvas.getBoundingClientRect()
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+      y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+    }
+  }
+
+  function start(event) {
+    if (submitted) return
+    const canvas = canvasRef.current
+    const ctx = canvas.getContext('2d')
+    const { x, y } = point(event)
+    event.currentTarget.setPointerCapture(event.pointerId)
+    drawing.current = true
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = 8
+    ctx.strokeStyle = defaultPenColor
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(x, y)
+    ctx.stroke()
+  }
+
+  function move(event) {
+    if (!drawing.current) return
+    const ctx = canvasRef.current.getContext('2d')
+    const { x, y } = point(event)
+    ctx.lineTo(x, y)
+    ctx.stroke()
+  }
+
+  function stop() {
+    if (!drawing.current) return
+    drawing.current = false
+    const canvas = canvasRef.current
+    const tracePixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+    const guideCanvas = document.createElement('canvas')
+    guideCanvas.width = canvas.width
+    guideCanvas.height = canvas.height
+    const guideContext = guideCanvas.getContext('2d')
+    guideContext.fillStyle = '#000'
+    guideContext.font = '92px "Nirmala UI", Latha, "Arial Unicode MS", sans-serif'
+    guideContext.textAlign = 'center'
+    guideContext.textBaseline = 'middle'
+    guideContext.fillText(glyph, canvas.width / 2, canvas.height / 2)
+    const guidePixels = guideContext.getImageData(0, 0, canvas.width, canvas.height).data
+    setScore(calculateTraceScore(tracePixels, guidePixels))
+  }
+
+  function clear() {
+    const canvas = canvasRef.current
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height)
+    setScore(null)
+  }
+
+  function checkAnswer() {
+    if (score === null) return
+    setSubmitted(true)
+    onSubmit(score)
+  }
+
+  return (
+    <div className="quiz-writing-answer">
+      <p className="quiz-writing-hint">Write the missing letter · விடுபட்ட எழுத்தை எழுதுங்கள்</p>
+      <div className="quiz-writing-board">
+        <canvas
+          ref={canvasRef}
+          width="280"
+          height="160"
+          aria-label="Write your answer here"
+          onPointerDown={start}
+          onPointerMove={move}
+          onPointerUp={stop}
+          onPointerCancel={stop}
+        />
+      </div>
+      <div className="quiz-writing-actions">
+        <button className="clear-button" type="button" onClick={clear} disabled={submitted}>
+          Clear · அழி
+        </button>
+        <button className="primary-button" type="button" onClick={checkAnswer} disabled={score === null || submitted}>
+          Check answer · சரிபார்
+        </button>
+      </div>
+      {score !== null && <p className="quiz-writing-score" aria-live="polite">Writing match: {score}/100 · 60 needed to count correct</p>}
+      {submitted && score >= writingQuizPassScore && <ConfettiBurst />}
+    </div>
+  )
+}
+
 function App() {
   const [activeCategoryId, setActiveCategoryId] = useState('uyir')
   const [activeLetterId, setActiveLetterId] = useState('a')
@@ -212,6 +323,18 @@ function App() {
     const isCorrect = letter.id === question.answer.id
     const nextCorrect = quiz.correct + Number(isCorrect)
     setQuiz({ ...quiz, selectedId: letter.id, correct: nextCorrect })
+  }
+
+  function answerWritingScore(score) {
+    if (quiz.selectedId !== null) return
+
+    const isCorrect = score >= writingQuizPassScore
+    setQuiz({
+      ...quiz,
+      selectedId: isCorrect ? question.answer.id : 'writing-answer',
+      correct: quiz.correct + Number(isCorrect),
+      answerScore: score,
+    })
   }
 
   function goToNextQuestion() {
@@ -455,40 +578,43 @@ function App() {
                         {audioError && <p className="quiz-audio-error" role="status">{audioError}</p>}
                       </>
                     ) : quiz.mode === 'sequence' ? (
-                      <div className="quiz-sequence" lang="ta" aria-label="Choose the missing letter in this sequence">
-                        <span>{question.before.glyph}</span>
-                        <span className="quiz-gap" aria-label="missing letter">?</span>
-                        <span>{question.after.glyph}</span>
-                      </div>
+                      <>
+                        <div className="quiz-sequence" lang="ta" aria-label="Complete the sequence by writing the missing letter">
+                          <span>{question.before.glyph}</span>
+                          <span className="quiz-gap" aria-label="missing letter">?</span>
+                          <span>{question.after.glyph}</span>
+                        </div>
+                        <QuizWritingAnswer
+                          key={question.answer.id}
+                          glyph={question.answer.glyph}
+                          onSubmit={answerWritingScore}
+                        />
+                      </>
                     ) : (
                       <p className="quiz-match-target" lang="ta">{question.answer.glyph}</p>
                     )}
-                    <div className="quiz-options">
-                      {question.options.map((letter) => (
-                        <button
-                          key={letter.id}
-                          className={[
-                            'quiz-option',
-                            quiz.selectedId === letter.id && letter.id === question.answer.id ? 'correct' : '',
-                            quiz.selectedId === letter.id && letter.id !== question.answer.id ? 'incorrect' : '',
-                            quiz.selectedId !== null && letter.id === question.answer.id ? 'reveal-correct' : '',
-                          ].filter(Boolean).join(' ')}
-                          onClick={() => answerQuestion(letter)}
-                          disabled={quiz.selectedId !== null}
-                          aria-label={`Choose ${letter.glyph}`}
-                          lang="ta"
-                        >
-                          {letter.glyph}
-                        </button>
-                      ))}
-                      {quiz.selectedId === question.answer.id && (
-                        <span className="confetti-burst" aria-hidden="true">
-                          {Array.from({ length: 8 }, (_, index) => (
-                            <span className="confetti-piece" key={index} />
-                          ))}
-                        </span>
-                      )}
-                    </div>
+                    {quiz.mode !== 'sequence' && (
+                      <div className="quiz-options">
+                        {question.options.map((letter) => (
+                          <button
+                            key={letter.id}
+                            className={[
+                              'quiz-option',
+                              quiz.selectedId === letter.id && letter.id === question.answer.id ? 'correct' : '',
+                              quiz.selectedId === letter.id && letter.id !== question.answer.id ? 'incorrect' : '',
+                              quiz.selectedId !== null && letter.id === question.answer.id ? 'reveal-correct' : '',
+                            ].filter(Boolean).join(' ')}
+                            onClick={() => answerQuestion(letter)}
+                            disabled={quiz.selectedId !== null}
+                            aria-label={`Choose ${letter.glyph}`}
+                            lang="ta"
+                          >
+                            {letter.glyph}
+                          </button>
+                        ))}
+                        {quiz.selectedId === question.answer.id && <ConfettiBurst />}
+                      </div>
+                    )}
                     {quiz.selectedId !== null && (
                       <div className={quiz.selectedId === question.answer.id ? 'answer-feedback right' : 'answer-feedback'}>
                         <span aria-hidden="true">{quiz.selectedId === question.answer.id ? '✓' : '↗'}</span>

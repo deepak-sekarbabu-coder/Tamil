@@ -898,6 +898,60 @@
   line-height: 1.2;
 }
 
+.quiz-writing-answer {
+  position: relative;
+  width: min(100%, 280px);
+  margin: 8px auto 0;
+}
+
+.quiz-writing-hint,
+.quiz-writing-score {
+  color: var(--muted);
+  font-size: 9px;
+  text-align: center;
+}
+
+.quiz-writing-hint {
+  margin-bottom: 6px;
+}
+
+.quiz-writing-board {
+  overflow: hidden;
+  border: 1px dashed #cfd8c6;
+  border-radius: 6px;
+  background: #fbfaf6;
+}
+
+.quiz-writing-board canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.quiz-writing-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.quiz-writing-actions .primary-button {
+  min-height: 30px;
+  margin-top: 0;
+  padding: 0 10px;
+  font-size: 9px;
+}
+
+.quiz-writing-actions button:disabled {
+  opacity: 0.6;
+}
+
+.quiz-writing-score {
+  margin-top: 6px;
+}
+
 .quiz-gap {
   display: grid;
   width: 61px;
