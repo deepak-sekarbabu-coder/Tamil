@@ -24,6 +24,14 @@ function makeQuiz(letters) {
 function TraceCanvas({ glyph }) {
   const canvasRef = useRef(null)
   const drawing = useRef(false)
+  const [penColor, setPenColor] = useState('#355b4b')
+  const penColors = [
+    { name: 'Red', value: '#b84b4b' },
+    { name: 'Green', value: '#355b4b' },
+    { name: 'Light pink', value: '#efb4c3' },
+    { name: 'Pink', value: '#d98ba4' },
+    { name: 'Dark pink', value: '#c96f91' },
+  ]
 
   function point(event) {
     const canvas = canvasRef.current
@@ -42,7 +50,7 @@ function TraceCanvas({ glyph }) {
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
     ctx.lineWidth = 9
-    ctx.strokeStyle = '#355b4b'
+    ctx.strokeStyle = penColor
     ctx.beginPath()
     ctx.moveTo(x, y)
     ctx.lineTo(x, y)
@@ -82,7 +90,23 @@ function TraceCanvas({ glyph }) {
           onPointerCancel={stop}
         />
       </div>
-      <button className="clear-button" onClick={clear}>Clear · அழி</button>
+      <div className="trace-actions">
+        <div className="pen-colors" aria-label="Writing color">
+          {penColors.map((color) => (
+            <button
+              key={color.value}
+              className={penColor === color.value ? 'pen-color selected' : 'pen-color'}
+              style={{ '--pen-color': color.value }}
+              type="button"
+              title={color.name}
+              aria-label={`${color.name} writing color`}
+              aria-pressed={penColor === color.value}
+              onClick={() => setPenColor(color.value)}
+            />
+          ))}
+        </div>
+        <button className="clear-button" onClick={clear}>Clear · அழி</button>
+      </div>
     </div>
   )
 }
