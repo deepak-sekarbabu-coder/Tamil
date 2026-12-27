@@ -1,23 +1,31 @@
 import { useRef, useState } from 'react'
 import { audioSources } from './audioSources.js'
-import { categories, createQuizQuestion } from './learningData.js'
+import { categories, createQuizQuestion, createSequenceQuestion } from './learningData.js'
 import { writingSteps } from './writingData.js'
 import './App.css'
 
 const completedStorageKey = 'tamil-completed-lessons'
+const practiceModes = [
+  { id: 'sound', title: 'Hear a sound', tamilTitle: 'ஒலியைக் கேள்' },
+  { id: 'sequence', title: 'Fill the blank', tamilTitle: 'விடுபட்ட எழுத்து' },
+  { id: 'match', title: 'Match letters', tamilTitle: 'எழுத்தைப் பொருத்து' },
+]
 
 function readCompletedLessons() {
   const saved = localStorage.getItem(completedStorageKey) ?? ''
   return saved.split(',').filter((id) => categories.some((category) => category.id === id))
 }
 
-function makeQuiz(letters) {
+function makeQuiz(letters, mode = 'sound') {
   return {
-    questions: Array.from({ length: 5 }, () => createQuizQuestion(letters)),
+    questions: Array.from({ length: 5 }, () =>
+      mode === 'sequence' ? createSequenceQuestion(letters) : createQuizQuestion(letters),
+    ),
     questionIndex: 0,
     correct: 0,
     selectedId: null,
     finished: false,
+    mode,
   }
 }
 
@@ -128,8 +136,7 @@ function App() {
   const question = quiz?.questions[quiz.questionIndex]
   const learnedCount = completedLessons.length
 
-  function playLetter(letter) {
-    setActiveLetterId(letter.id)
+  function playAudio(letter) {
     setAudioError('')
 
     const audio = audioRef.current
@@ -143,12 +150,22 @@ function App() {
     })
   }
 
+  function playLetter(letter) {
+    setActiveLetterId(letter.id)
+    playAudio(letter)
+  }
+
   function selectCategory(id) {
     const nextCategory = categories.find((item) => item.id === id)
     setActiveCategoryId(id)
     setActiveLetterId(nextCategory.letters[0].id)
     setBestScore(Number(localStorage.getItem(`tamil-best-score-${id}`) ?? 0))
-    setQuiz(makeQuiz(nextCategory.letters))
+    setQuiz(makeQuiz(nextCategory.letters, quiz.mode))
+  }
+
+  function selectPracticeMode(mode) {
+    setAudioError('')
+    setQuiz(makeQuiz(category.letters, mode))
   }
 
   function markLessonComplete() {
@@ -187,7 +204,7 @@ function App() {
   }
 
   function restartQuiz() {
-    setQuiz(makeQuiz(category.letters))
+    setQuiz(makeQuiz(category.letters, quiz.mode))
   }
 
   return (
@@ -296,14 +313,14 @@ function App() {
                   ? 'Start with the sounds · ஒலிகளுடன் தொடங்குவோம்'
                   : view === 'write'
                     ? 'Trace and write · எழுதிப் பழகுவோம்'
-                    : 'A little practice · சிறு பயிற்சி'}
+                    : 'Practice together · சேர்ந்து பயிற்சி'}
               </h2>
               <p>
                 {view === 'learn'
                   ? 'Choose a group, then tap any letter to explore it. · ஒரு குழுவைத் தேர்ந்தெடுத்து எழுத்துகளைப் பாருங்கள்.'
                   : view === 'write'
                     ? 'Pick a letter, trace it, and follow the steps. · எழுத்தைத் தேர்ந்தெடுத்து, தடவி எழுதி, படிகளைப் பின்பற்றுங்கள்.'
-                    : 'Pick a letter group and see what you remember. · எழுத்துக் குழுவைத் தேர்ந்தெடுத்து பயிற்சி செய்யுங்கள்.'}
+                    : 'Choose a fun activity and try some letters. · ஒரு விளையாட்டைத் தேர்ந்தெடுத்து எழுத்துகளைப் பயிற்சி செய்யுங்கள்.'}
               </p>
             </div>
             <div className="mode-switch" role="group" aria-label="Learning activity">
@@ -314,7 +331,7 @@ function App() {
                 Write · எழுது
               </button>
               <button className={view === 'practice' ? 'mode-button selected' : 'mode-button'} onClick={() => setView('practice')}>
-                Quiz · வினாடி வினா <span aria-hidden="true">↗</span>
+                Practice · பயிற்சி <span aria-hidden="true">↗</span>
               </button>
             </div>
           </div>
@@ -430,21 +447,53 @@ function App() {
             </div>
           ) : (
             <div className="quiz-panel">
+              <div className="quiz-modes" role="group" aria-label="Choose a practice activity">
+                {practiceModes.map((mode) => (
+                  <button
+                    key={mode.id}
+                    className={quiz.mode === mode.id ? 'quiz-mode selected' : 'quiz-mode'}
+                    type="button"
+                    aria-pressed={quiz.mode === mode.id}
+                    onClick={() => selectPracticeMode(mode.id)}
+                  >
+                    <span>{mode.title}</span>
+                    <small lang="ta">{mode.tamilTitle}</small>
+                  </button>
+                ))}
+              </div>
               {!quiz.finished ? (
                 <>
                   <div className="quiz-main">
                     <div className="quiz-progress-row">
-                      <span>QUESTION {String(quiz.questionIndex + 1).padStart(2, '0')} · கேள்வி <span className="muted">/ 05</span></span>
+                      <span>TRY {String(quiz.questionIndex + 1).padStart(2, '0')} · முயற்சி <span className="muted">/ 05</span></span>
                       <span>{quiz.correct} correct · சரி</span>
                     </div>
                     <div className="quiz-track">
                       <span style={{ width: `${((quiz.questionIndex + 1) / quiz.questions.length) * 100}%` }} />
                     </div>
                     <p className="quiz-prompt">
-                      Which letter makes this sound? · எந்த எழுத்து இந்த ஒலியைக் குறிக்கிறது?
+                      {quiz.mode === 'sound'
+                        ? 'Listen, then choose the letter. · கேட்டு எழுத்தைத் தேர்ந்தெடு.'
+                        : quiz.mode === 'sequence'
+                          ? 'Which letter is missing? · விடுபட்ட எழுத்து எது?'
+                          : 'Find the same letter. · அதே எழுத்தைக் கண்டுபிடி.'}
                     </p>
-                    <p className="quiz-sound">{question.answer.roman}</p>
-                    <p className="quiz-sound-tamil" lang="ta">{question.answer.tamilTitle}</p>
+                    {quiz.mode === 'sound' ? (
+                      <>
+                        <button className="quiz-listen-button" type="button" onClick={() => playAudio(question.answer)}>
+                          <span aria-hidden="true">♫</span> Listen again · மீண்டும் கேள்
+                        </button>
+                        {audioError && <p className="quiz-audio-error" role="status">{audioError}</p>}
+                      </>
+                    ) : quiz.mode === 'sequence' ? (
+                      <div className="quiz-sequence" lang="ta" aria-label="Choose the missing letter in this sequence">
+                        <span>{question.before.glyph}</span>
+                        <span className="quiz-gap" aria-label="missing letter">?</span>
+                        <span>{question.after.glyph}</span>
+                      </div>
+                    ) : (
+                      <p className="quiz-match-target" lang="ta">{question.answer.glyph}</p>
+                    )}
                     <div className="quiz-options">
                       {question.options.map((letter) => (
                         <button
@@ -457,6 +506,7 @@ function App() {
                           ].filter(Boolean).join(' ')}
                           onClick={() => answerQuestion(letter)}
                           disabled={quiz.selectedId !== null}
+                          aria-label={`Choose ${letter.glyph}`}
                           lang="ta"
                         >
                           {letter.glyph}
@@ -482,9 +532,15 @@ function App() {
                   </div>
                   <aside className="quiz-side-card">
                     <span className="quiz-side-icon" aria-hidden="true">✳</span>
-                    <p className="eyebrow">A KIND REMINDER</p>
+                    <p className="eyebrow">YOU CAN DO IT</p>
                     <h3>There’s no rush.</h3>
-                    <p>Listen to the sound in your mind, then choose the letter that matches. You can try again anytime.</p>
+                    <p>
+                      {quiz.mode === 'sound'
+                        ? 'Listen as many times as you like, then pick a letter. No timer!'
+                        : quiz.mode === 'sequence'
+                          ? 'Look at the letters before and after the blank. Take your time—no timer!'
+                          : 'Look carefully and tap the letter that looks the same. No timer!'}
+                    </p>
                     <div className="best-score">
                       <span>PERSONAL BEST · சிறந்த மதிப்பெண்</span>
                       <strong>{bestScore}<small> / 5</small></strong>

@@ -65,20 +65,43 @@ function shuffle(items, random) {
   return shuffled
 }
 
-export function createQuizQuestion(letters, random = Math.random) {
-  const quizLetters = letters.filter((letter) => letter.quizEligible !== false)
-  if (quizLetters.length < 4) {
-    throw new RangeError('A quiz needs at least four letters.')
-  }
-
-  const answer = quizLetters[Math.floor(random() * quizLetters.length)]
+function createOptions(answer, quizLetters, random) {
   const distractors = shuffle(
     quizLetters.filter((letter) => letter.id !== answer.id),
     random,
   ).slice(0, 3)
 
+  return shuffle([answer, ...distractors], random)
+}
+
+function getQuizLetters(letters) {
+  const quizLetters = letters.filter((letter) => letter.quizEligible !== false)
+  if (quizLetters.length < 4) {
+    throw new RangeError('A quiz needs at least four letters.')
+  }
+
+  return quizLetters
+}
+
+export function createQuizQuestion(letters, random = Math.random) {
+  const quizLetters = getQuizLetters(letters)
+  const answer = quizLetters[Math.floor(random() * quizLetters.length)]
+
   return {
     answer,
-    options: shuffle([answer, ...distractors], random),
+    options: createOptions(answer, quizLetters, random),
+  }
+}
+
+export function createSequenceQuestion(letters, random = Math.random) {
+  const quizLetters = getQuizLetters(letters)
+  const answerIndex = Math.floor(random() * (quizLetters.length - 2)) + 1
+  const answer = quizLetters[answerIndex]
+
+  return {
+    before: quizLetters[answerIndex - 1],
+    answer,
+    after: quizLetters[answerIndex + 1],
+    options: createOptions(answer, quizLetters, random),
   }
 }

@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
 import { audioSources } from '../src/audioSources.js'
-import { categories, createQuizQuestion } from '../src/learningData.js'
+import { categories, createQuizQuestion, createSequenceQuestion } from '../src/learningData.js'
 import { writingSteps } from '../src/writingData.js'
 
 test('the Uyir lesson includes Aaytham (Akku) as a special, non-vowel letter', () => {
@@ -58,4 +58,16 @@ test('quiz questions reject groups that cannot provide four choices', () => {
     () => createQuizQuestion([categories[0].letters.find((letter) => letter.id === 'aaytham')]),
     { name: 'RangeError' },
   )
+})
+
+test('sequence questions hide a middle letter and include it among four choices', () => {
+  const letters = categories[0].letters.filter((letter) => letter.quizEligible !== false)
+  const question = createSequenceQuestion(letters, () => 0)
+
+  assert.equal(question.before.id, letters[0].id)
+  assert.equal(question.answer.id, letters[1].id)
+  assert.equal(question.after.id, letters[2].id)
+  assert.equal(question.options.length, 4)
+  assert.equal(new Set(question.options.map((letter) => letter.id)).size, 4)
+  assert.ok(question.options.some((letter) => letter.id === question.answer.id))
 })
