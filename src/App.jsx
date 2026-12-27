@@ -5,6 +5,8 @@ import { writingSteps } from './writingData.js'
 import './App.css'
 
 const completedStorageKey = 'tamil-completed-lessons'
+const penColorStorageKey = 'tamil-trace-pen-color'
+const defaultPenColor = '#355b4b'
 const practiceModes = [
   { id: 'sound', title: 'Hear a sound', tamilTitle: 'ஒலியைக் கேள்' },
   { id: 'sequence', title: 'Fill the blank', tamilTitle: 'விடுபட்ட எழுத்து' },
@@ -32,7 +34,6 @@ function makeQuiz(letters, mode = 'sound') {
 function TraceCanvas({ glyph }) {
   const canvasRef = useRef(null)
   const drawing = useRef(false)
-  const [penColor, setPenColor] = useState('#355b4b')
   const penColors = [
     { name: 'Red', value: '#b84b4b' },
     { name: 'Green', value: '#355b4b' },
@@ -40,6 +41,15 @@ function TraceCanvas({ glyph }) {
     { name: 'Pink', value: '#d98ba4' },
     { name: 'Dark pink', value: '#c96f91' },
   ]
+  const [penColor, setPenColor] = useState(() => {
+    const saved = localStorage.getItem(penColorStorageKey)
+    return penColors.some((color) => color.value === saved) ? saved : defaultPenColor
+  })
+
+  function selectPenColor(value) {
+    localStorage.setItem(penColorStorageKey, value)
+    setPenColor(value)
+  }
 
   function point(event) {
     const canvas = canvasRef.current
@@ -109,7 +119,7 @@ function TraceCanvas({ glyph }) {
               title={color.name}
               aria-label={`${color.name} writing color`}
               aria-pressed={penColor === color.value}
-              onClick={() => setPenColor(color.value)}
+              onClick={() => selectPenColor(color.value)}
             />
           ))}
         </div>
@@ -134,7 +144,6 @@ function App() {
   const category = categories.find((item) => item.id === activeCategoryId)
   const activeLetter = category.letters.find((letter) => letter.id === activeLetterId)
   const question = quiz?.questions[quiz.questionIndex]
-  const learnedCount = completedLessons.length
 
   function playAudio(letter) {
     setAudioError('')
@@ -249,72 +258,10 @@ function App() {
       </header>
 
       <main id="top">
-        <section className="welcome-section">
-          <div className="welcome-copy">
-            <p className="eyebrow">YOUR FIRST STEPS · உங்கள் முதல் படிகள்</p>
-            <h1>
-              A new script,
-              <br />
-              <span>a whole new world.</span>
-            </h1>
-            <p className="welcome-description">
-              Meet the beautiful building blocks of Tamil. Start with the
-              independent vowels, then discover the consonants and special Aaytham.
-            </p>
-            <p className="welcome-tamil" lang="ta">
-              தமிழ் எழுத்துகளை இனிதே கற்போம்
-            </p>
-            <button
-              className="primary-button"
-              onClick={() => {
-                setView('learn')
-                document.getElementById('lesson')?.scrollIntoView({ behavior: 'smooth' })
-              }}
-            >
-              Explore the letters <span aria-hidden="true">↓</span>
-            </button>
-          </div>
-          <aside className="progress-card" aria-label="Your learning progress">
-            <div className="progress-card-top">
-              <span className="progress-icon" aria-hidden="true">✳</span>
-              <span className="progress-caption">YOUR LEARNING PATH · கற்றல் பயணம்</span>
-            </div>
-            <p className="progress-number">{learnedCount}<span> / {categories.length}</span></p>
-            <p className="progress-label">letter groups completed · எழுத்துக் குழுக்கள் நிறைவு</p>
-            <div
-              className="progress-track"
-              role="progressbar"
-              aria-label="Letter groups completed"
-              aria-valuenow={learnedCount}
-              aria-valuemin="0"
-              aria-valuemax={categories.length}
-            >
-              <span style={{ width: `${(learnedCount / categories.length) * 100}%` }} />
-            </div>
-            <div className="progress-groups">
-              {categories.map((item) => (
-                <span key={item.id} className={completedLessons.includes(item.id) ? 'group-done' : ''}>
-                  <span aria-hidden="true">{completedLessons.includes(item.id) ? '✓' : '○'}</span>
-                  {item.shortTitle}
-                </span>
-              ))}
-            </div>
-            <p className="progress-note">Your progress stays on this device · முன்னேற்றம் இந்தச் சாதனத்தில் சேமிக்கப்படும்</p>
-          </aside>
-          <span className="decorative-letter" lang="ta" aria-hidden="true">அ</span>
-        </section>
-
         <section className="lesson-section" id="lesson">
           <div className="section-heading">
             <div>
               <p className="eyebrow">THE LETTERS · எழுத்துகள்</p>
-              <h2>
-                {view === 'learn'
-                  ? 'Start with the sounds · ஒலிகளுடன் தொடங்குவோம்'
-                  : view === 'write'
-                    ? 'Trace and write · எழுதிப் பழகுவோம்'
-                    : 'Practice together · சேர்ந்து பயிற்சி'}
-              </h2>
               <p>
                 {view === 'learn'
                   ? 'Choose a group, then tap any letter to explore it. · ஒரு குழுவைத் தேர்ந்தெடுத்து எழுத்துகளைப் பாருங்கள்.'

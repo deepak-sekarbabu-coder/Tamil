@@ -108,8 +108,8 @@
   grid-template-columns: 1fr 280px;
   align-items: center;
   gap: 90px;
-  min-height: 380px;
-  padding: 52px 32px 50px 28px;
+  min-height: 320px;
+  padding: 28px 32px 36px 28px;
   overflow: hidden;
   border-bottom: 1px solid var(--line);
 }
