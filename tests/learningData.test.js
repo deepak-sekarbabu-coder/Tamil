@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import test from 'node:test'
 import { audioSources } from '../src/audioSources.js'
 import { categories, createQuizQuestion } from '../src/learningData.js'
@@ -13,12 +15,12 @@ test('the Uyir lesson includes Aaytham (Akku) as a special, non-vowel letter', (
   assert.match(aaytham.title, /Akku/)
 })
 
-test('every letter has a Wikimedia pronunciation source', () => {
+test('every letter has a local MP3 pronunciation source', () => {
   for (const category of categories) {
     for (const letter of category.letters) {
-      const source = new URL(audioSources[letter.id])
-      assert.equal(source.hostname, 'upload.wikimedia.org')
-      assert.equal(decodeURIComponent(source.pathname.split('/').at(-1)), `Ta-${letter.glyph}.ogg`)
+      const source = `audio/letters/${letter.id}.mp3`
+      assert.equal(audioSources[letter.id], source)
+      assert.ok(existsSync(resolve('public', source)), `missing pronunciation for ${letter.id}`)
     }
   }
 })

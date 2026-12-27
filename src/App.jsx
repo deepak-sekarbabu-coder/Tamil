@@ -21,12 +21,6 @@ function makeQuiz(letters) {
   }
 }
 
-function audioDiagnostics(audio) {
-  const errorCode = audio.error?.code ?? 'none'
-  const oggSupport = audio.canPlayType('audio/ogg; codecs="vorbis"') || 'no'
-  return `MediaError ${errorCode}; readyState ${audio.readyState}; networkState ${audio.networkState}; Ogg/Vorbis ${oggSupport}`
-}
-
 function TraceCanvas({ glyph }) {
   const canvasRef = useRef(null)
   const drawing = useRef(false)
@@ -136,15 +130,15 @@ function App() {
 
   function playLetter(letter) {
     setActiveLetterId(letter.id)
-    setAudioError('Loading audio…')
+    setAudioError('')
 
     const audio = audioRef.current
     audio.pause()
-    audio.src = audioSources[letter.id]
+    audio.src = `${import.meta.env.BASE_URL}${audioSources[letter.id]}`
     audio.currentTime = 0
     audio.play().catch((error) => {
       if (error.name !== 'AbortError') {
-        setAudioError(`Playback rejected (${error.name}): ${error.message || 'no details'}`)
+        setAudioError('Could not play this letter audio. · இந்த எழுத்தின் ஒலியை இயக்க முடியவில்லை.')
       }
     })
   }
@@ -201,8 +195,7 @@ function App() {
       <audio
         ref={audioRef}
         preload="none"
-        onPlaying={(event) => setAudioError(`Safari reports playback started. ${audioDiagnostics(event.currentTarget)}`)}
-        onError={(event) => setAudioError(`Audio load failed. ${audioDiagnostics(event.currentTarget)}`)}
+        onError={() => setAudioError('Could not load this letter audio. · இந்த எழுத்தின் ஒலியை ஏற்ற முடியவில்லை.')}
       />
       <header className="site-header">
         <a className="brand" href="#top" onClick={() => setView('learn')}>
@@ -377,7 +370,7 @@ function App() {
                   ))}
                 </div>
                 <p className="audio-hint" aria-live="polite">
-                  {audioError || 'Click a letter to hear it; the clip is cached after playback. · எழுத்தின் ஒலியைக் கேட்கத் தேர்ந்தெடுக்கவும்; ஒலி கேட்ட பிறகு சேமிக்கப்படும்.'}
+                  {audioError || 'Choose a letter to hear its pronunciation. · எழுத்தின் ஒலியைக் கேட்கத் தேர்ந்தெடுக்கவும்.'}
                 </p>
               </div>
 
