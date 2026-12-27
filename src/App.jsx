@@ -21,6 +21,12 @@ function makeQuiz(letters) {
   }
 }
 
+function audioDiagnostics(audio) {
+  const errorCode = audio.error?.code ?? 'none'
+  const oggSupport = audio.canPlayType('audio/ogg; codecs="vorbis"') || 'no'
+  return `MediaError ${errorCode}; readyState ${audio.readyState}; networkState ${audio.networkState}; Ogg/Vorbis ${oggSupport}`
+}
+
 function TraceCanvas({ glyph }) {
   const canvasRef = useRef(null)
   const drawing = useRef(false)
@@ -130,7 +136,7 @@ function App() {
 
   function playLetter(letter) {
     setActiveLetterId(letter.id)
-    setAudioError('')
+    setAudioError('Loading audio…')
 
     const audio = audioRef.current
     audio.pause()
@@ -138,7 +144,7 @@ function App() {
     audio.currentTime = 0
     audio.play().catch((error) => {
       if (error.name !== 'AbortError') {
-        setAudioError('Could not play this letter audio. · இந்த எழுத்தின் ஒலியை இயக்க முடியவில்லை.')
+        setAudioError(`Playback rejected (${error.name}): ${error.message || 'no details'}`)
       }
     })
   }
@@ -195,7 +201,8 @@ function App() {
       <audio
         ref={audioRef}
         preload="none"
-        onError={() => setAudioError('Could not load this letter audio. · இந்த எழுத்தின் ஒலியை ஏற்ற முடியவில்லை.')}
+        onPlaying={(event) => setAudioError(`Safari reports playback started. ${audioDiagnostics(event.currentTarget)}`)}
+        onError={(event) => setAudioError(`Audio load failed. ${audioDiagnostics(event.currentTarget)}`)}
       />
       <header className="site-header">
         <a className="brand" href="#top" onClick={() => setView('learn')}>
