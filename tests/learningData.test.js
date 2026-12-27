@@ -5,6 +5,7 @@ import test from 'node:test'
 import { audioSources } from '../src/audioSources.js'
 import { categories, createQuizQuestion, createSequenceQuestion } from '../src/learningData.js'
 import { writingSteps } from '../src/writingData.js'
+import { calculateTraceScore } from '../src/writingScore.js'
 
 test('the Uyir lesson includes Aaytham (Akku) as a special, non-vowel letter', () => {
   assert.deepEqual(categories.map((category) => category.letters.length), [13, 18])
@@ -70,4 +71,15 @@ test('sequence questions hide a middle letter and include it among four choices'
   assert.equal(question.options.length, 4)
   assert.equal(new Set(question.options.map((letter) => letter.id)).size, 4)
   assert.ok(question.options.some((letter) => letter.id === question.answer.id))
+})
+
+test('trace scores reward matching the guide and reject empty drawings', () => {
+  const guide = new Uint8ClampedArray([0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0])
+  const perfect = new Uint8ClampedArray([0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 0])
+  const empty = new Uint8ClampedArray([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+  const outside = new Uint8ClampedArray([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255])
+
+  assert.equal(calculateTraceScore(perfect, guide), 100)
+  assert.equal(calculateTraceScore(empty, guide), 0)
+  assert.equal(calculateTraceScore(outside, guide), 0)
 })

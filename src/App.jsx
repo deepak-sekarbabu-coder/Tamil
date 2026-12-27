@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { audioSources } from './audioSources.js'
 import { categories, createQuizQuestion, createSequenceQuestion } from './learningData.js'
 import { writingSteps } from './writingData.js'
+import { calculateTraceScore } from './writingScore.js'
 import './App.css'
 
 const completedStorageKey = 'tamil-completed-lessons'
@@ -34,6 +35,7 @@ function makeQuiz(letters, mode = 'sound') {
 function TraceCanvas({ glyph }) {
   const canvasRef = useRef(null)
   const drawing = useRef(false)
+  const [score, setScore] = useState(null)
   const penColors = [
     { name: 'Red', value: '#b84b4b' },
     { name: 'Green', value: '#355b4b' },
@@ -85,11 +87,25 @@ function TraceCanvas({ glyph }) {
 
   function stop() {
     drawing.current = false
+    const canvas = canvasRef.current
+    const tracePixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+    const guideCanvas = document.createElement('canvas')
+    guideCanvas.width = canvas.width
+    guideCanvas.height = canvas.height
+    const guideContext = guideCanvas.getContext('2d')
+    guideContext.fillStyle = '#000'
+    guideContext.font = '172px "Nirmala UI", Latha, "Arial Unicode MS", sans-serif'
+    guideContext.textAlign = 'center'
+    guideContext.textBaseline = 'middle'
+    guideContext.fillText(glyph, canvas.width / 2, canvas.height / 2)
+    const guidePixels = guideContext.getImageData(0, 0, canvas.width, canvas.height).data
+    setScore(calculateTraceScore(tracePixels, guidePixels))
   }
 
   function clear() {
     const canvas = canvasRef.current
     canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height)
+    setScore(null)
   }
 
   return (
@@ -125,6 +141,12 @@ function TraceCanvas({ glyph }) {
         </div>
         <button className="clear-button" onClick={clear}>Clear · அழி</button>
       </div>
+      {score !== null && (
+        <div className="trace-score" aria-live="polite">
+          <strong>{score}</strong>
+          <span>/ 100 · மதிப்பெண்</span>
+        </div>
+      )}
     </div>
   )
 }
@@ -459,6 +481,13 @@ function App() {
                           {letter.glyph}
                         </button>
                       ))}
+                      {quiz.selectedId === question.answer.id && (
+                        <span className="confetti-burst" aria-hidden="true">
+                          {Array.from({ length: 8 }, (_, index) => (
+                            <span className="confetti-piece" key={index} />
+                          ))}
+                        </span>
+                      )}
                     </div>
                     {quiz.selectedId !== null && (
                       <div className={quiz.selectedId === question.answer.id ? 'answer-feedback right' : 'answer-feedback'}>

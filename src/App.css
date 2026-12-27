@@ -678,6 +678,27 @@
   background: #eef2e7;
 }
 
+.trace-score {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.trace-score strong {
+  color: var(--green);
+  font-family: var(--serif);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.trace-score span {
+  font-size: 9px;
+}
+
 .write-steps {
   display: grid;
   gap: 8px;
@@ -905,20 +926,28 @@
 }
 
 .quiz-options {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(55px, 72px));
-  gap: 9px;
+  max-width: 360px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
   margin-top: 18px;
 }
 
 .quiz-option {
+  display: grid;
+  min-width: 0;
+  place-items: center;
   aspect-ratio: 1;
+  padding: 6px;
   border: 1px solid #e6e5dc;
   border-radius: 7px;
   background: #fbfaf6;
   color: var(--ink);
   font-family: var(--tamil);
   font-size: 38px;
+  line-height: 1.25;
+  text-align: center;
   transition: border-color 140ms ease, background 140ms ease;
 }
 
@@ -942,6 +971,42 @@
   border-color: #ca897a;
   background: #fbefeb;
   color: #a45142;
+}
+
+.confetti-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  animation: confetti-pop 800ms ease-out both;
+}
+
+.confetti-piece:nth-child(1) { --x: -62px; --y: -46px; --turn: -130deg; background: #d98ba4; }
+.confetti-piece:nth-child(2) { --x: -37px; --y: -67px; --turn: 95deg; background: #bf8e4c; }
+.confetti-piece:nth-child(3) { --x: -9px; --y: -56px; --turn: 170deg; background: #719778; }
+.confetti-piece:nth-child(4) { --x: 25px; --y: -71px; --turn: -80deg; background: #b84b4b; }
+.confetti-piece:nth-child(5) { --x: 58px; --y: -45px; --turn: 120deg; background: #8a9d70; }
+.confetti-piece:nth-child(6) { --x: -53px; --y: 39px; --turn: 65deg; background: #bf8e4c; }
+.confetti-piece:nth-child(7) { --x: 11px; --y: 53px; --turn: -145deg; background: #d98ba4; }
+.confetti-piece:nth-child(8) { --x: 61px; --y: 35px; --turn: 105deg; background: #719778; }
+
+@keyframes confetti-pop {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--turn)) scale(1);
+  }
 }
 
 .answer-feedback {
@@ -1291,5 +1356,10 @@ a:focus-visible {
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .confetti-piece {
+    animation: none;
+    opacity: 0;
   }
 }
