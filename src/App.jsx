@@ -514,7 +514,7 @@ function App() {
           <span lang="ta">அகரம்</span>
           <p>Made for curious minds, wherever you are.</p>
           <p lang="ta">தமிழ் வாழ்க</p>
-          <a className="audio-credits" href="/audio/ATTRIBUTION.md" target="_blank" rel="noreferrer">
+          <a className="audio-credits" href={`${import.meta.env.BASE_URL}audio/ATTRIBUTION.md`} target="_blank" rel="noreferrer">
             Audio credits
           </a>
         </footer>
